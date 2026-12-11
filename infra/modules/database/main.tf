@@ -5,7 +5,6 @@ resource "aws_launch_template" "db" {
   name                   = "${var.prefix}-lt-db"
   image_id               = var.ami_id
   instance_type          = var.instance_type
-  vpc_security_group_ids = [var.db_sg_id]
   update_default_version = true
 
   iam_instance_profile { name = var.instance_profile_name }
@@ -63,9 +62,10 @@ locals {
 }
 
 resource "aws_instance" "db" {
-  for_each   = local.nodes
-  subnet_id  = each.value.subnet
-  private_ip = each.value.ip
+  for_each               = local.nodes
+  subnet_id              = each.value.subnet
+  private_ip             = each.value.ip
+  vpc_security_group_ids = [var.db_sg_id] # instance level: a fixed private_ip + SG in the template is rejected by EC2
 
   # same settings as the launch template, repeated so scanners see the encrypted root disk
   root_block_device {

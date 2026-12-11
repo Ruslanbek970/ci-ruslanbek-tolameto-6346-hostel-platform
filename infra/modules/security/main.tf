@@ -86,7 +86,7 @@ resource "aws_vpc_security_group_ingress_rule" "db_from_nodes" {
 
 resource "aws_vpc_security_group_ingress_rule" "db_self" {
   security_group_id            = aws_security_group.db.id
-  description                  = "streaming replication primary <-> replica"
+  description                  = "streaming replication between primary and replica"
   referenced_security_group_id = aws_security_group.db.id
   ip_protocol                  = "tcp"
   from_port                    = 5432

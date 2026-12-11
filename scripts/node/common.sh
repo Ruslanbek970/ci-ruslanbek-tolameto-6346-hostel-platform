@@ -24,9 +24,10 @@ harden_common() {
 APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 APT
-  # no password logins, no root login; there is no public SSH anyway (SSM Session Manager)
+  # even if sshd is re-enabled later: no password logins, no root login
   sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/; s/^#\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
-  systemctl reload ssh || true
+  # no SSH daemon at all: access is SSM Session Manager / Run Command only
+  systemctl disable --now ssh.socket ssh.service 2>/dev/null || true
   # SSM agent ships as a snap on the Canonical AMI
   snap start amazon-ssm-agent 2>/dev/null || true
 }

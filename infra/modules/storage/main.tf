@@ -138,5 +138,6 @@ resource "aws_s3_object" "bootstrap" {
   bucket   = aws_cloudformation_stack.buckets.outputs["FilesArn"] != "" ? local.files_bucket : ""
   key      = "bootstrap/${each.value}"
   source   = "${var.bootstrap_dir}/${each.value}"
-  etag     = filemd5("${var.bootstrap_dir}/${each.value}")
+  # source_hash, not etag: with SSE-KMS the S3 ETag is not the MD5, so etag would never converge
+  source_hash = filemd5("${var.bootstrap_dir}/${each.value}")
 }

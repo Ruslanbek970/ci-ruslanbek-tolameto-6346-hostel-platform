@@ -8,7 +8,7 @@ DB_IP=$(aws ec2 describe-instances --instance-ids "$(iid pg-primary)" --query 'R
 echo "== 1. from the internet"
 aws ec2 describe-instances --filters "Name=tag:Tier,Values=db" "Name=tag:Project,Values=${PREFIX}" \
   --query 'Reservations[].Instances[].{name:Tags[?Key==`Name`]|[0].Value,private:PrivateIpAddress,public:PublicIpAddress}' --output table
-timeout 6 bash -c "</dev/tcp/${DB_IP}/5432" 2>/dev/null && echo "OPEN (bad)" || echo "CloudShell -> ${DB_IP}:5432 : unreachable (expected)"
+timeout 6 bash -c "</dev/tcp/${DB_IP}/5432" 2>/dev/null && echo "OPEN (bad)" || echo "operator machine on the internet -> ${DB_IP}:5432 : unreachable (expected)"
 
 echo "== 2. from the public tier (temporary probe VM)"
 VPC=$(aws ec2 describe-vpcs --filters "Name=tag:Name,Values=${PREFIX}-vpc" --query 'Vpcs[0].VpcId' --output text)
