@@ -51,7 +51,7 @@ jobs:
         run: terraform -chdir=infra init -backend=false -input=false && terraform -chdir=infra validate
       - name: IaC scan (Trivy config, Terraform + Kubernetes + Dockerfile)
         run: |
-          docker run --rm -v "$PWD:/src" -w /src aquasec/trivy:0.77.0 config \
+          docker run --rm -v "$PWD:/src" -w /src public.ecr.aws/aquasecurity/trivy:0.77.0 config \
             --ignorefile .trivyignore.yaml --severity HIGH,CRITICAL --exit-code 1 .
 
   secrets:
@@ -62,7 +62,7 @@ jobs:
           fetch-depth: 0 # whole history
       - name: gitleaks (full git history)
         run: |
-          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.0 git /repo \
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.0 git /repo \
             --no-banner --redact --exit-code 1 --log-opts="--all"
 
   build:
@@ -81,9 +81,9 @@ jobs:
         run: docker build -t "${{ steps.meta.outputs.local }}" --label org.opencontainers.image.revision=$GITHUB_SHA .
       - name: Image scan (Trivy) - fail on CRITICAL
         run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image \
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock public.ecr.aws/aquasecurity/trivy:0.77.0 image \
             --severity CRITICAL --ignore-unfixed --exit-code 1 "${{ steps.meta.outputs.local }}"
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image \
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock public.ecr.aws/aquasecurity/trivy:0.77.0 image \
             --severity HIGH,CRITICAL --exit-code 0 --format table "${{ steps.meta.outputs.local }}" | tail -40
       - name: AWS credentials (Learner Lab session)
         if: env.HAS_AWS == 'true'
