@@ -141,3 +141,15 @@ resource "aws_s3_object" "bootstrap" {
   # source_hash, not etag: with SSE-KMS the S3 ETag is not the MD5, so etag would never converge
   source_hash = filemd5("${var.bootstrap_dir}/${each.value}")
 }
+
+# On `terraform destroy` this is destroyed first (it depends on the stack) and empties both
+# versioned buckets, so CloudFormation can delete them (aws_s3_bucket force_destroy equivalent).
+resource "terraform_data" "empty_buckets_on_destroy" {
+  input      = { files = local.files_bucket, logs = local.logs_bucket, script = abspath("${path.module}/../../../scripts/ops/empty-bucket.sh") }
+  depends_on = [aws_cloudformation_stack.buckets, aws_s3_object.bootstrap]
+
+  provisioner "local-exec" {
+    when    = destroy
+    command = "${self.input.script} ${self.input.files} && ${self.input.script} ${self.input.logs}"
+  }
+}
