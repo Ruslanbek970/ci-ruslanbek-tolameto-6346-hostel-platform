@@ -1,17 +1,27 @@
-# Starting point only: lint + tests. Extending it (build, security scans,
-# push to a registry, deploy, rollback) is part of your project.
+# lint -> test -> IaC checks -> secret scan -> build -> image scan -> push (ECR, git-SHA tag) -> deploy (main)
 name: ci
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  ECR_REPOSITORY: ci-ruslanbek-tolameto-6346/campus-app
+  # Learner Lab: short-lived lab credentials stored as GitHub Secrets (no OIDC role possible, ADR-0007)
+  HAS_AWS: ${{ secrets.AWS_ACCESS_KEY_ID != '' }}
+
 jobs:
-  test:
+  lint-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,5 +31,111 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-dev.txt
       - run: pip install -r requirements-dev.txt
-      - run: ruff check . && ruff format --check .
-      - run: pytest -q
+      - name: Lint (ruff)
+        run: ruff check . && ruff format --check .
+      - name: Unit tests + password-policy test (variant min 16, no symbol)
+        run: pytest -q
+      - name: Shell scripts (bash -n)
+        run: for f in scripts/node/*.sh scripts/ops/*.sh infra/bootstrap/*.sh; do bash -n "$f"; done
+
+  iac:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.3
+      - name: terraform fmt
+        run: terraform -chdir=infra fmt -check -recursive
+      - name: terraform validate
+        run: terraform -chdir=infra init -backend=false -input=false && terraform -chdir=infra validate
+      - name: IaC scan (Trivy config, Terraform + Kubernetes + Dockerfile)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src aquasec/trivy:0.77.0 config \
+            --ignorefile .trivyignore.yaml --severity HIGH,CRITICAL --exit-code 1 .
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # whole history
+      - name: gitleaks (full git history)
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.0 git /repo \
+            --no-banner --redact --exit-code 1 --log-opts="--all"
+
+  build:
+    needs: [lint-test, iac, secrets]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        name: Immutable tag = git SHA
+        run: |
+          echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+          echo "local=campus-app:${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+      - name: Build image
+        run: docker build -t "${{ steps.meta.outputs.local }}" --label org.opencontainers.image.revision=$GITHUB_SHA .
+      - name: Image scan (Trivy) - fail on CRITICAL
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image \
+            --severity CRITICAL --ignore-unfixed --exit-code 1 "${{ steps.meta.outputs.local }}"
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image \
+            --severity HIGH,CRITICAL --exit-code 0 --format table "${{ steps.meta.outputs.local }}" | tail -40
+      - name: AWS credentials (Learner Lab session)
+        if: env.HAS_AWS == 'true'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Push to ECR
+        id: push
+        if: env.HAS_AWS == 'true' && github.event_name != 'pull_request'
+        run: |
+          REGISTRY=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${AWS_REGION}.amazonaws.com
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+          IMAGE="$REGISTRY/$ECR_REPOSITORY:${{ steps.meta.outputs.tag }}"
+          docker tag "${{ steps.meta.outputs.local }}" "$IMAGE"
+          docker push "$IMAGE"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+          echo "### Pushed \`$IMAGE\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: ECR scan-on-push findings
+        if: env.HAS_AWS == 'true' && github.event_name != 'pull_request'
+        run: |
+          aws ecr wait image-scan-complete --repository-name "$ECR_REPOSITORY" --image-id imageTag=${{ steps.meta.outputs.tag }} || true
+          aws ecr describe-image-scan-findings --repository-name "$ECR_REPOSITORY" --image-id imageTag=${{ steps.meta.outputs.tag }} \
+            --query 'imageScanFindings.findingSeverityCounts' --output table || true
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check credentials
+        id: creds
+        run: echo "ok=${{ env.HAS_AWS }}" >> "$GITHUB_OUTPUT"
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.creds.outputs.ok == 'true'
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Deploy to k3s (SSM Run Command -> kubectl apply + rollout status, fails if not Ready)
+        if: steps.creds.outputs.ok == 'true'
+        run: |
+          REGISTRY=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${AWS_REGION}.amazonaws.com
+          scripts/ops/deploy.sh "$REGISTRY/$ECR_REPOSITORY:${GITHUB_SHA::12}"
+      - name: Smoke test through the ALB
+        if: steps.creds.outputs.ok == 'true'
+        run: |
+          URL=https://$(aws elbv2 describe-load-balancers --names ci-ruslanbek-tolameto-6346-alb --query 'LoadBalancers[0].DNSName' --output text)
+          for i in $(seq 1 20); do curl -skf "$URL/readyz" && break; sleep 3; done
+          curl -sk "$URL/info" | tee /dev/stderr | grep -q "${GITHUB_SHA::12}"

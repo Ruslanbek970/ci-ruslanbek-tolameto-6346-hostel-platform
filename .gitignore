@@ -15,6 +15,9 @@ data/
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+# the variant file has no secrets and must be in git
+!infra/terraform.tfvars
+.terraform.lock.hcl.bak
 # keys
 *.pem
 *.key

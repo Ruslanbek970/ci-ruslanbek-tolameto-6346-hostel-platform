@@ -1,0 +1,12 @@
+variable "prefix" { type = string }
+variable "region" { type = string }
+variable "bucket" { type = string }
+variable "ami_id" { type = string }
+variable "instance_type" { type = string }
+variable "instance_profile_name" { type = string }
+variable "nodes_sg_id" { type = string }
+variable "app_subnet_ids" { type = list(string) }
+variable "server_ip" { type = string }
+variable "k3s_channel" { type = string }
+variable "ecr_repository_url" { type = string }
+variable "app_namespace" { type = string }

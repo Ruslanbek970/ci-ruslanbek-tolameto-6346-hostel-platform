@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+    <style>
+      .t{font-weight:bold;font-size:14px}.s{font-size:11px;fill:#444}.box{rx:6;stroke-width:1.5}
+      .az{fill:none;stroke:#4a7bd0;stroke-dasharray:6 4;stroke-width:1.5}
+      .pub{fill:#e8f4e8;stroke:#3c9a3c}.app{fill:#e7f0fb;stroke:#3a6fb5}.db{fill:#fdecea;stroke:#c0392b}
+      .svc{fill:#fff7e0;stroke:#d39e00}.k{fill:#fff;stroke:#3a6fb5}.p{fill:#fff;stroke:#c0392b}
+      .ln{stroke:#333;stroke-width:1.6;fill:none;marker-end:url(#a)}.dl{stroke:#888;stroke-width:1.2;fill:none;stroke-dasharray:4 3;marker-end:url(#a)}
+    </style>
+  </defs>
+  <rect x="0" y="0" width="1400" height="900" fill="#fff"/>
+  <text x="20" y="30" font-size="20" font-weight="bold">ci-ruslanbek-tolameto-6346 — "Hostel guests" platform (AWS us-east-1)</text>
+  <text x="20" y="50" class="s">VPC 10.16.0.0/16 · 3 tiers × 2 AZ · k3s-fixed-3-nodes · self-hosted PostgreSQL 18 primary + replica · Terraform modules</text>
+
+  <!-- internet / users -->
+  <rect x="560" y="68" width="200" height="40" class="box svc"/><text x="660" y="93" text-anchor="middle" class="t">Users (HTTPS)</text>
+  <!-- VPC -->
+  <rect x="20" y="125" width="1000" height="755" rx="10" fill="#fafcff" stroke="#1f4e9a" stroke-width="2"/>
+  <text x="34" y="146" class="t" fill="#1f4e9a">VPC 10.16.0.0/16  (IGW · default SG locked · Flow Logs REJECT → S3)</text>
+  <!-- AZ columns -->
+  <rect x="40" y="160" width="470" height="705" rx="8" class="az"/><text x="52" y="178" class="t" fill="#4a7bd0">AZ us-east-1a</text>
+  <rect x="530" y="160" width="470" height="705" rx="8" class="az"/><text x="542" y="178" class="t" fill="#4a7bd0">AZ us-east-1b</text>
+
+  <!-- public tier -->
+  <rect x="55" y="190" width="440" height="120" class="box pub"/><text x="65" y="208" class="t">public-a 10.16.0.0/24</text>
+  <rect x="545" y="190" width="440" height="120" class="box pub"/><text x="555" y="208" class="t">public-b 10.16.1.0/24</text>
+  <rect x="240" y="222" width="550" height="62" class="box svc"/><text x="515" y="247" text-anchor="middle" class="t">Application Load Balancer (2 AZ)</text>
+  <text x="515" y="264" text-anchor="middle" class="s">:80 → 301 · :443 TLS 1.2/1.3, self-signed cert in ACM · health check /readyz</text><text x="515" y="278" text-anchor="middle" class="s">SG alb: 80/443 from 0.0.0.0/0 (only public inbound rule)</text>
+  <rect x="62" y="222" width="160" height="62" class="box svc"/><text x="142" y="248" text-anchor="middle" class="t">NAT gateway</text><text x="142" y="266" text-anchor="middle" class="s">one for both AZs (ADR-2)</text>
+
+  <!-- app tier -->
+  <rect x="55" y="330" width="440" height="260" class="box app"/><text x="65" y="348" class="t">app-a 10.16.10.0/24  (rt-app → NAT)</text>
+  <rect x="545" y="330" width="440" height="260" class="box app"/><text x="555" y="348" class="t">app-b 10.16.11.0/24  (rt-app → NAT)</text>
+  <rect x="70" y="360" width="200" height="140" class="box k"/><text x="170" y="380" text-anchor="middle" class="t">k3s-server</text>
+  <text x="170" y="397" text-anchor="middle" class="s">t3.small · 10.16.10.10 · API :6443</text>
+  <text x="170" y="414" text-anchor="middle" class="s">Traefik :80 (ServiceLB)</text>
+  <text x="170" y="431" text-anchor="middle" class="s">campus-app pods · HPA 60%</text>
+  <text x="170" y="448" text-anchor="middle" class="s">metrics-exporter · Fluent Bit</text>
+  <text x="170" y="465" text-anchor="middle" class="s">ECR pull-secret timer</text>
+  <text x="170" y="482" text-anchor="middle" class="s">SSM agent (no SSH)</text>
+  <rect x="285" y="360" width="195" height="140" class="box k"/><text x="382" y="380" text-anchor="middle" class="t">k3s-agent-1</text>
+  <text x="382" y="397" text-anchor="middle" class="s">t3.small · Traefik :80</text>
+  <text x="382" y="414" text-anchor="middle" class="s">campus-app pods</text><text x="382" y="431" text-anchor="middle" class="s">Fluent Bit</text>
+  <rect x="560" y="360" width="200" height="140" class="box k"/><text x="660" y="380" text-anchor="middle" class="t">k3s-agent-2</text>
+  <text x="660" y="397" text-anchor="middle" class="s">t3.small · Traefik :80</text>
+  <text x="660" y="414" text-anchor="middle" class="s">campus-app pods</text><text x="660" y="431" text-anchor="middle" class="s">Fluent Bit</text>
+  <text x="275" y="522" text-anchor="middle" class="s">SG k3s-nodes: :80 from SG alb · all from itself (k3s)</text><text x="275" y="538" text-anchor="middle" class="s">1 launch template → 3 instances · zone label per node</text>
+  <text x="275" y="554" text-anchor="middle" class="s">pods: zone spread · requests/limits · probes · non-root</text><text x="765" y="530" text-anchor="middle" class="s">same SG and launch template as app-a</text>
+
+  <!-- db tier -->
+  <rect x="55" y="610" width="440" height="240" class="box db"/><text x="65" y="628" class="t">db-a 10.16.20.0/24  (NACL deny-by-default)</text>
+  <rect x="545" y="610" width="440" height="240" class="box db"/><text x="555" y="628" class="t">db-b 10.16.21.0/24  (NACL deny-by-default)</text>
+  <rect x="90" y="645" width="370" height="120" class="box p"/><text x="275" y="666" text-anchor="middle" class="t">PostgreSQL 18 PRIMARY  10.16.20.10</text>
+  <text x="275" y="684" text-anchor="middle" class="s">t3.micro · data on separate encrypted EBS gp3 (pgdata)</text>
+  <text x="275" y="701" text-anchor="middle" class="s">roles admin / app_rw / app_ro / replicator · passwordcheck ≥16</text>
+  <text x="275" y="718" text-anchor="middle" class="s">pg_dump every 15 min → S3 (7 d) · EBS snapshot hourly (7 d)</text>
+  <text x="275" y="735" text-anchor="middle" class="s">metrics timer → CloudWatch · logs → CloudWatch Logs</text>
+  <rect x="580" y="645" width="370" height="120" class="box p"/><text x="765" y="666" text-anchor="middle" class="t">PostgreSQL 18 REPLICA  10.16.21.10</text>
+  <text x="765" y="684" text-anchor="middle" class="s">hot standby · streaming over TLS · slot replica_1</text>
+  <text x="765" y="701" text-anchor="middle" class="s">promote with pg_promote() (scripts/ops/db-failover.sh)</text>
+  <text x="765" y="718" text-anchor="middle" class="s">separate encrypted EBS · hourly snapshots</text>
+  <text x="275" y="795" text-anchor="middle" class="s">SG db: 5432 only from SG k3s-nodes (+ itself)</text><text x="275" y="811" text-anchor="middle" class="s">NACL: 5432 from app/db CIDRs, deny the rest · no public IP</text><text x="765" y="795" text-anchor="middle" class="s">same SG, NACL and launch template as db-a</text>
+
+  <!-- arrows -->
+  <path d="M660,108 L590,224" class="ln"/>
+  <path d="M400,281 L382,358" class="ln"/><path d="M500,281 L230,358" class="ln"/><path d="M640,281 L660,358" class="ln"/>
+  <path d="M200,501 L230,643" class="ln"/><path d="M382,501 L330,643" class="ln"/><path d="M660,501 L380,643" class="ln"/>
+  <path d="M461,700 L578,700" class="ln"/><text x="520" y="692" text-anchor="middle" class="s">WAL stream</text>
+
+  <!-- AWS services column -->
+  <rect x="1040" y="125" width="340" height="755" rx="10" fill="#fffdf5" stroke="#d39e00" stroke-width="2"/>
+  <text x="1055" y="148" class="t" fill="#8a6500">Regional AWS services</text>
+  <rect x="1055" y="160" width="310" height="70" class="box svc"/><text x="1210" y="182" text-anchor="middle" class="t">S3 ci-…-6346-files</text>
+  <text x="1210" y="200" text-anchor="middle" class="s">versioning · lifecycle (IA/Glacier IR, backups 7 d)</text><text x="1210" y="216" text-anchor="middle" class="s">BPA · SSE-KMS · TLS-only · presigned URLs 60 s</text>
+  <rect x="1055" y="240" width="310" height="50" class="box svc"/><text x="1210" y="261" text-anchor="middle" class="t">S3 ci-…-6346-alb-logs</text><text x="1210" y="279" text-anchor="middle" class="s">ALB access logs · VPC flow logs</text>
+  <rect x="1055" y="300" width="310" height="50" class="box svc"/><text x="1210" y="321" text-anchor="middle" class="t">ECR ci-…-6346/campus-app</text><text x="1210" y="339" text-anchor="middle" class="s">immutable git-SHA tags · scan on push</text>
+  <rect x="1055" y="360" width="310" height="60" class="box svc"/><text x="1210" y="381" text-anchor="middle" class="t">SSM Parameter Store</text><text x="1210" y="398" text-anchor="middle" class="s">SecureString: 4 DB passwords, SECRET_KEY,</text><text x="1210" y="413" text-anchor="middle" class="s">k3s token · Run Command / Session Manager</text>
+  <rect x="1055" y="430" width="310" height="90" class="box svc"/><text x="1210" y="451" text-anchor="middle" class="t">CloudWatch</text><text x="1210" y="469" text-anchor="middle" class="s">dashboard · 9 alarms (CPU &gt; 60 %, 5xx &gt; 5/min,</text><text x="1210" y="484" text-anchor="middle" class="s">unhealthy, p95, replica, lag, disk, backup)</text><text x="1210" y="499" text-anchor="middle" class="s">Logs: /app /postgres /nodes · saved queries</text>
+  <rect x="1055" y="530" width="310" height="40" class="box svc"/><text x="1210" y="555" text-anchor="middle" class="t">SNS ci-…-6346-alerts → e-mail</text>
+  <rect x="1055" y="580" width="310" height="60" class="box svc"/><text x="1210" y="601" text-anchor="middle" class="t">IAM: LabInstanceProfile (lab)</text><text x="1210" y="618" text-anchor="middle" class="s">real account: k3s-node / db-node / ci-deployer</text><text x="1210" y="633" text-anchor="middle" class="s">least-privilege policies in docs/iam/</text>
+  <rect x="1055" y="650" width="310" height="50" class="box svc"/><text x="1210" y="671" text-anchor="middle" class="t">S3 ci-…-6346-tfstate</text><text x="1210" y="689" text-anchor="middle" class="s">Terraform state · KMS · versioned · lockfile</text>
+  <rect x="1055" y="720" width="310" height="140" class="box" fill="#f3f0ff" stroke="#6b4fbb"/><text x="1210" y="742" text-anchor="middle" class="t">GitHub Actions (CI/CD)</text>
+  <text x="1210" y="762" text-anchor="middle" class="s">lint → test → tf fmt/validate → Trivy config</text><text x="1210" y="778" text-anchor="middle" class="s">→ gitleaks (history) → build → Trivy image</text><text x="1210" y="794" text-anchor="middle" class="s">→ push ECR (SHA) → deploy via SSM:</text><text x="1210" y="810" text-anchor="middle" class="s">kubectl apply + rollout status (gate)</text><text x="1210" y="826" text-anchor="middle" class="s">rollback workflow: rollout undo / old tag</text>
+  <path d="M1054,790 L272,430" class="dl"/>
+  <path d="M480,450 L1054,200" class="dl"/>
+</svg>

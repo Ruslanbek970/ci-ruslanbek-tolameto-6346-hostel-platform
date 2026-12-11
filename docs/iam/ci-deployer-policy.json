@@ -1,0 +1,32 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Sid": "EcrAuth", "Effect": "Allow", "Action": "ecr:GetAuthorizationToken", "Resource": "*" },
+    {
+      "Sid": "PushOwnRepo",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart",
+        "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:DescribeImages", "ecr:DescribeImageScanFindings"
+      ],
+      "Resource": "arn:aws:ecr:us-east-1:ACCOUNT_ID:repository/ci-ruslanbek-tolameto-6346/campus-app"
+    },
+    {
+      "Sid": "UploadDeployBundle",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::ci-ruslanbek-tolameto-6346-files/deploy/*"
+    },
+    {
+      "Sid": "RunDeployScriptOnK3sServerOnly",
+      "Effect": "Allow",
+      "Action": "ssm:SendCommand",
+      "Resource": [
+        "arn:aws:ssm:us-east-1::document/AWS-RunShellScript",
+        "arn:aws:ec2:us-east-1:ACCOUNT_ID:instance/*"
+      ],
+      "Condition": { "StringEquals": { "ssm:resourceTag/K3sRole": "server" } }
+    },
+    { "Sid": "ReadCommandResult", "Effect": "Allow", "Action": ["ssm:GetCommandInvocation", "ec2:DescribeInstances", "elasticloadbalancing:DescribeLoadBalancers", "sts:GetCallerIdentity"], "Resource": "*" }
+  ]
+}

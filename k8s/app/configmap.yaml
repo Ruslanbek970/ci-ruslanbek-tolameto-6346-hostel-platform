@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: campus-app-config
+  namespace: hostel
+  labels: { app.kubernetes.io/name: campus-app, project: ci-ruslanbek-tolameto-6346 }
+data:
+  APP_NAME: "Hostel guests"
+  APP_OWNER: "Ruslanbek Tolametov"
+  APP_VERSION: "TAG_PLACEHOLDER"
+  GIT_SHA: "TAG_PLACEHOLDER"
+  # current PostgreSQL primary (scripts/ops/db-failover.sh switches it to the replica)
+  DB_HOST: "10.16.20.10"
+  STORAGE_BACKEND: "s3"
+  BUCKET: "ci-ruslanbek-tolameto-6346-files"
+  AWS_DEFAULT_REGION: "us-east-1"
+  PRESIGN_TTL_SECONDS: "60"
+  PASSWORD_MIN_LENGTH: "16"
+  PASSWORD_REQUIRE_SYMBOL: "no"
+  LOG_LEVEL: "INFO"
+  LOG_FORMAT: "json"

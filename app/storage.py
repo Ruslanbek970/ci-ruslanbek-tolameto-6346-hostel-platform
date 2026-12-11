@@ -24,13 +24,18 @@ class LocalStorage:
     def check(self) -> bool:
         return self.root.is_dir()
 
+    def presign(self, key: str, filename: str, ttl: int) -> str | None:
+        return None  # local disk has no signed URLs; the app streams the file instead
+
 
 class S3Storage:
     def __init__(self, bucket: str):
         import boto3
+        from botocore.config import Config
 
         self.bucket = bucket
-        self.client = boto3.client("s3")
+        # SigV4 + regional endpoint: required for SSE-KMS objects and presigned URLs
+        self.client = boto3.client("s3", config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}))
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
         self.client.put_object(Bucket=self.bucket, Key=key, Body=data, ContentType=content_type)
@@ -44,6 +49,17 @@ class S3Storage:
             return True
         except Exception:
             return False
+
+    def presign(self, key: str, filename: str, ttl: int) -> str | None:
+        return self.client.generate_presigned_url(
+            "get_object",
+            Params={
+                "Bucket": self.bucket,
+                "Key": key,
+                "ResponseContentDisposition": f'attachment; filename="{filename}"',
+            },
+            ExpiresIn=ttl,
+        )
 
 
 class GCSStorage:
@@ -63,6 +79,11 @@ class GCSStorage:
             return self.bucket.exists()
         except Exception:
             return False
+
+    def presign(self, key: str, filename: str, ttl: int) -> str | None:
+        from datetime import timedelta
+
+        return self.bucket.blob(key).generate_signed_url(expiration=timedelta(seconds=ttl), version="v4")
 
 
 def make_storage(backend: str, bucket: str):

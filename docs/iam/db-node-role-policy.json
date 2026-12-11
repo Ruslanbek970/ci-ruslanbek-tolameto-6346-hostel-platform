@@ -1,0 +1,68 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadDbSecrets",
+      "Effect": "Allow",
+      "Action": ["ssm:GetParameter"],
+      "Resource": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/ci-ruslanbek-tolameto-6346/db/*"
+    },
+    {
+      "Sid": "DecryptSsmParameters",
+      "Effect": "Allow",
+      "Action": "kms:Decrypt",
+      "Resource": "arn:aws:kms:us-east-1:ACCOUNT_ID:alias/aws/ssm",
+      "Condition": { "StringEquals": { "kms:ViaService": "ssm.us-east-1.amazonaws.com" } }
+    },
+    {
+      "Sid": "WriteAndReadBackupsPrefix",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:GetObject"],
+      "Resource": "arn:aws:s3:::ci-ruslanbek-tolameto-6346-files/backups/*"
+    },
+    {
+      "Sid": "ReadBootstrap",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::ci-ruslanbek-tolameto-6346-files/bootstrap/*"
+    },
+    {
+      "Sid": "ListBackupsAndBootstrap",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::ci-ruslanbek-tolameto-6346-files",
+      "Condition": { "StringLike": { "s3:prefix": ["backups/*", "bootstrap/*"] } }
+    },
+    {
+      "Sid": "SnapshotOwnDataVolumes",
+      "Effect": "Allow",
+      "Action": ["ec2:CreateSnapshot", "ec2:CreateTags"],
+      "Resource": ["arn:aws:ec2:us-east-1:ACCOUNT_ID:volume/*", "arn:aws:ec2:us-east-1::snapshot/*"],
+      "Condition": { "StringEquals": { "aws:ResourceTag/Project": "ci-ruslanbek-tolameto-6346" } }
+    },
+    {
+      "Sid": "PruneOwnSnapshots",
+      "Effect": "Allow",
+      "Action": "ec2:DeleteSnapshot",
+      "Resource": "arn:aws:ec2:us-east-1::snapshot/*",
+      "Condition": { "StringEquals": { "aws:ResourceTag/Project": "ci-ruslanbek-tolameto-6346" } }
+    },
+    { "Sid": "Describe", "Effect": "Allow", "Action": ["ec2:DescribeVolumes", "ec2:DescribeSnapshots", "ec2:DescribeTags"], "Resource": "*" },
+    {
+      "Sid": "ShipPostgresLogs",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"],
+      "Resource": [
+        "arn:aws:logs:us-east-1:ACCOUNT_ID:log-group:/ci-ruslanbek-tolameto-6346/postgres:*",
+        "arn:aws:logs:us-east-1:ACCOUNT_ID:log-group:/ci-ruslanbek-tolameto-6346/nodes:*"
+      ]
+    },
+    {
+      "Sid": "PublishDbMetrics",
+      "Effect": "Allow",
+      "Action": "cloudwatch:PutMetricData",
+      "Resource": "*",
+      "Condition": { "StringLike": { "cloudwatch:namespace": ["ci-ruslanbek-tolameto-6346/Postgres", "CWAgent"] } }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+# Accepted IaC findings (Trivy config). Each one is also in the report's security findings table.
+misconfigurations:
+  - id: AWS-0104
+    statement: >-
+      Egress 0.0.0.0/0 on the node and DB security groups is needed for ECR, SSM, CloudWatch,
+      Ubuntu/PGDG mirrors and k3s install through the NAT gateway. Inbound stays closed.
+      Real account: interface VPC endpoints + an egress proxy allow-list.
+  - id: AWS-0053
+    statement: The ALB is the only intended public entry point (80 -> 443 redirect, TLS 1.2/1.3 policy).
+  - id: AWS-0132
+    statement: >-
+      Buckets use SSE-KMS with the AWS-managed key (files) and SSE-S3 (ALB/flow logs: the only
+      option ALB log delivery supports). A customer-managed KMS key costs $1/month and needs key
+      policies Learner Lab does not let us manage; documented in ADR/security table.
+  - id: AWS-0017
+    statement: CloudWatch Logs are encrypted by default with AWS-owned keys; CMK not used (cost/lab limits).
+  - id: AWS-0027
+    statement: EBS volumes are encrypted with the AWS-managed aws/ebs key; CMK not used (cost/lab limits).
+  - id: AWS-0033
+    statement: ECR uses AES256 encryption at rest; CMK not used (cost/lab limits).
+  - id: AWS-0089
+    statement: S3 server access logging not enabled; CloudTrail data events would be the real-account choice.
+  - id: AWS-0136
+    statement: SNS topic is encrypted with the AWS-managed alias/aws/sns key; CMK not used (cost/lab limits).
+  - id: KSV-0109
+    statement: False positive - PASSWORD_MIN_LENGTH / PASSWORD_REQUIRE_SYMBOL are policy settings, not secrets.
+  - id: KSV-0118
+    statement: >-
+      Fluent Bit must read /var/log/containers on the host (root-owned) - runs read-only root FS,
+      no privilege escalation, only /var/log mounted read-only.

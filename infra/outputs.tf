@@ -1,0 +1,14 @@
+output "alb_url" { value = "https://${module.loadbalancer.dns_name}" }
+output "ecr_repository_url" { value = module.registry.repository_url }
+output "files_bucket" { value = module.storage.files_bucket }
+output "alb_logs_bucket" { value = module.storage.alb_logs_bucket }
+output "subnet_plan" { value = module.network.subnet_plan }
+output "k3s_nodes" { value = module.cluster.instance_ids }
+output "k3s_server_instance_id" { value = module.cluster.server_instance_id }
+output "db_instances" { value = module.database.instance_ids }
+output "db_private_ips" { value = module.database.private_ips }
+output "db_data_volumes" { value = module.database.data_volume_ids }
+output "secret_parameters" { value = module.secrets.parameter_names } # names only, never values
+output "dashboard" { value = module.monitoring.dashboard_name }
+output "alarms" { value = module.monitoring.alarm_names }
+output "sns_topic_arn" { value = module.monitoring.sns_topic_arn }

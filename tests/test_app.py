@@ -86,3 +86,21 @@ def test_secrets_from_files(tmp_path, monkeypatch):
     assert s.secret_key == GOOD_KEY
     assert s.db_url == "postgresql+psycopg://app_rw:p%40ss%2Fword@db:5432/campus"
     assert s.db_engine == "postgresql"
+
+
+def test_variant_password_policy_no_symbol():
+    # variant: min length 16, symbol not required
+    assert check_password("HostelGuests2026Ab", min_length=16, require_symbol=False)["ok"] is True
+    assert check_password("Short1Abc", min_length=16, require_symbol=False)["ok"] is False
+    assert check_password("alllowercase12345", min_length=16, require_symbol=False)["ok"] is False
+
+
+def test_alb_trace_id_becomes_request_id(client):
+    r = client.get("/healthz", headers={"x-amzn-trace-id": "Root=1-67891233-abcdef012345678912345678"})
+    assert r.headers["x-request-id"] == "1-67891233-abcdef012345678912345678"
+
+
+def test_presign_not_available_on_local(client):
+    item_id = client.post("/api/items", json={"title": "guest"}).json()["id"]
+    client.post(f"/api/items/{item_id}/attachment", files={"file": ("p.txt", b"x", "text/plain")})
+    assert client.get(f"/api/items/{item_id}/attachment/url").status_code == 400

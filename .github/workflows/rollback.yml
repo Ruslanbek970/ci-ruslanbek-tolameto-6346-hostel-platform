@@ -1,0 +1,40 @@
+# Manual rollback: `kubectl rollout undo` (empty tag) or redeploy an older immutable SHA tag.
+name: rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "image tag (git SHA, 12 chars) to roll back to; empty = previous revision"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      AWS_REGION: us-east-1
+      ECR_REPOSITORY: ci-ruslanbek-tolameto-6346/campus-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Roll back
+        run: |
+          if [ -n "${{ inputs.tag }}" ]; then
+            REGISTRY=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${AWS_REGION}.amazonaws.com
+            aws ecr describe-images --repository-name "$ECR_REPOSITORY" --image-ids imageTag="${{ inputs.tag }}" >/dev/null
+            scripts/ops/rollback.sh "$REGISTRY/$ECR_REPOSITORY:${{ inputs.tag }}"
+          else
+            scripts/ops/rollback.sh
+          fi
+      - name: Rollout history
+        run: scripts/ops/k.sh -n hostel rollout history deployment/campus-app

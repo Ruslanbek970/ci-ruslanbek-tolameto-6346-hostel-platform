@@ -35,6 +35,8 @@ class Settings:
     log_level: str
     log_format: str
     password_min_length: int
+    password_require_symbol: bool
+    presign_ttl: int
 
     @property
     def db_engine(self) -> str:
@@ -86,4 +88,6 @@ def load_settings() -> Settings:
         log_level=(env("LOG_LEVEL", "INFO") or "INFO").upper(),
         log_format=(env("LOG_FORMAT", "json") or "json").lower(),
         password_min_length=int(env("PASSWORD_MIN_LENGTH", "12") or 12),
+        password_require_symbol=(env("PASSWORD_REQUIRE_SYMBOL", "yes") or "yes").lower() in ("1", "yes", "true"),
+        presign_ttl=int(env("PRESIGN_TTL_SECONDS", "60") or 60),
     )
