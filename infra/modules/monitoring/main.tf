@@ -255,7 +255,7 @@ resource "aws_cloudwatch_metric_alarm" "backup_missing" {
   ok_actions          = local.alarm_a
 }
 
-# ---------------- budget (real accounts only; Learner Lab has no AWS Budgets -> lab spend counter)
+# ---------------- budget at monthly_budget_usd (AWS Budgets works in Learner Lab)
 resource "aws_budgets_budget" "monthly" {
   count        = var.enable_budget ? 1 : 0
   name         = "${var.prefix}-monthly"
@@ -264,9 +264,14 @@ resource "aws_budgets_budget" "monthly" {
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
 
-  cost_filter {
-    name   = "TagKeyValue"
-    values = ["user:Project$${var.prefix}"]
+  # Learner Lab is a linked account that cannot activate cost allocation tags, so there the budget
+  # watches the whole account (stricter: it also counts the other project in the same lab).
+  dynamic "cost_filter" {
+    for_each = var.budget_filter_by_tag ? [1] : []
+    content {
+      name   = "TagKeyValue"
+      values = [join("$", ["user:Project", var.prefix])] # AWS format user:<tag key>$<tag value>
+    }
   }
 
   notification {

@@ -18,7 +18,13 @@ variable "alert_email" {
 
 variable "enable_budget" {
   type    = bool
-  default = false
+  default = true
+}
+
+variable "budget_filter_by_tag" {
+  type        = bool
+  default     = false
+  description = "true on a real account with the Project cost allocation tag activated"
 }
 
 variable "log_retention_days" {

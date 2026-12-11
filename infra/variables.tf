@@ -90,5 +90,5 @@ variable "alert_email" {
 
 variable "enable_budget" {
   type    = bool
-  default = false
+  default = true
 }
