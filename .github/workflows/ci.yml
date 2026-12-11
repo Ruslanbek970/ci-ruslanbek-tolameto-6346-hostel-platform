@@ -70,6 +70,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      up: ${{ steps.platform.outputs.up }}
     steps:
       - uses: actions/checkout@v4
       - id: meta
@@ -87,15 +89,26 @@ jobs:
             --severity HIGH,CRITICAL --exit-code 0 --format table "${{ steps.meta.outputs.local }}" | tail -40
       - name: AWS credentials (Learner Lab session)
         if: env.HAS_AWS == 'true'
+        continue-on-error: true # an expired lab session must not fail the build; the next step reports it
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
           aws-region: ${{ env.AWS_REGION }}
+      - name: Platform up? (torn down or lab session expired -> build + scan only, no push/deploy)
+        id: platform
+        if: env.HAS_AWS == 'true' && github.event_name != 'pull_request'
+        run: |
+          if aws ecr describe-repositories --repository-names "$ECR_REPOSITORY" >/dev/null 2>&1; then
+            echo "up=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "up=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No ECR repository or no valid lab session: the platform is torn down, skipping push and deploy"
+          fi
       - name: Push to ECR
         id: push
-        if: env.HAS_AWS == 'true' && github.event_name != 'pull_request'
+        if: steps.platform.outputs.up == 'true'
         run: |
           REGISTRY=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${AWS_REGION}.amazonaws.com
           aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
@@ -105,7 +118,7 @@ jobs:
           echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
           echo "### Pushed \`$IMAGE\`" >> "$GITHUB_STEP_SUMMARY"
       - name: ECR scan-on-push findings
-        if: env.HAS_AWS == 'true' && github.event_name != 'pull_request'
+        if: steps.platform.outputs.up == 'true'
         run: |
           aws ecr wait image-scan-complete --repository-name "$ECR_REPOSITORY" --image-id imageTag=${{ steps.meta.outputs.tag }} || true
           aws ecr describe-image-scan-findings --repository-name "$ECR_REPOSITORY" --image-id imageTag=${{ steps.meta.outputs.tag }} \
@@ -113,7 +126,7 @@ jobs:
 
   deploy:
     needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.build.outputs.up == 'true'
     runs-on: ubuntu-latest
     environment: production
     steps:
