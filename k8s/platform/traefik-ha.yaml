@@ -1,0 +1,28 @@
+# k3s installs Traefik with ONE replica. The first self-healing drill (terminate the agent VM
+# that ran it) showed the whole site down for ~3.5 min: every node's ServiceLB forwards to the
+# single Traefik pod. Run one Traefik per node, spread over zones, and keep 2 during disruptions.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    deployment:
+      replicas: 3
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 2
+    topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: traefik
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: traefik

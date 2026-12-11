@@ -20,6 +20,10 @@ spec:
       imagePullSecrets: [{ name: ecr-pull }] # built on the server from the node role, never committed
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 30
+      # move pods off a dead node after 30 s instead of the default 300 s
+      tolerations:
+        - { key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30 }
+        - { key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 30 }
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001

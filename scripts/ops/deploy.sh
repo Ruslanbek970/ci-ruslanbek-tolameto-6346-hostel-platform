@@ -11,5 +11,5 @@ BUCKET="${PREFIX}-files"
 tar -czf /tmp/bundle.tgz -C "$ROOT" k8s
 aws s3 cp --only-show-errors /tmp/bundle.tgz "s3://${BUCKET}/deploy/${TAG}.tgz"
 echo "$(ts) deploying ${IMAGE}"
-ssm_run "$(iid k3s-server)" "/usr/local/sbin/deploy-on-node.sh s3://${BUCKET}/deploy/${TAG}.tgz ${IMAGE}"
+ssm_run "$(iid k3s-server)" "aws s3 cp --only-show-errors s3://${PREFIX}-files/bootstrap/deploy-on-node.sh /usr/local/sbin/deploy-on-node.sh && chmod 0750 /usr/local/sbin/deploy-on-node.sh && /usr/local/sbin/deploy-on-node.sh s3://${BUCKET}/deploy/${TAG}.tgz ${IMAGE}"
 echo "$(ts) rollout complete"

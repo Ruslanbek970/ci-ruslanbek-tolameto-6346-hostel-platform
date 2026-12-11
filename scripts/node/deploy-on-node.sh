@@ -34,6 +34,8 @@ shred -u "$WORK/db_password" "$WORK/secret_key"
 TAG=${IMAGE##*:}
 find "$WORK/k8s" -name '*.yaml' -exec sed -i "s|IMAGE_PLACEHOLDER|${IMAGE}|g; s|TAG_PLACEHOLDER|${TAG}|g" {} +
 kubectl apply -f "$WORK/k8s/platform/"
+# k3s ships CoreDNS with one replica: two, so DNS survives a node loss
+kubectl -n kube-system scale deployment coredns --replicas=2
 kubectl apply -f "$WORK/k8s/app/"
 kubectl -n "$NS" annotate deployment/campus-app kubernetes.io/change-cause="deploy ${TAG}" --overwrite
 kubectl -n "$NS" rollout status deployment/campus-app --timeout=240s
