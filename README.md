@@ -6,6 +6,23 @@ A small FastAPI service ("campus-app", theme **Hostel guests**: every item is a 
 
 ![architecture](docs/img/architecture.png)
 
+**Report:** [REPORT.md](REPORT.md) (evidence screenshots in [docs/report/](docs/report/)).
+
+## Results from the Learner Lab (11 Dec 2026)
+
+| Test | Result |
+|---|---|
+| Spiky load test (3 × 90 s, 150 clients) | ~480 req/s, median 13 ms, HPA 2 → 8 → 2 |
+| Rolling update / rollback under a 0.5 s probe | 651 / 152 requests, 0 failed |
+| Node VM terminated | replaced by `terraform apply`, joined in 72 s |
+| Zone us-east-1b down | pods moved to 1a, 4 of 447 requests timed out |
+| PostgreSQL failover (stop primary, promote replica) | RTO 59 s, 0 rows lost |
+| Restore from the latest 15-min dump | 1.93 s |
+| `terraform destroy` → `apply` → CI deploy | about 10 min from an empty account |
+| CI blocks a weakened password policy | [run #8](https://github.com/Ruslanbek970/ci-ruslanbek-tolameto-6346-hostel-platform/actions/runs/48870031852) failed, build/deploy skipped |
+
+Known limitations (each has an ADR): one k3s server and one NAT gateway, both in us-east-1a; manual database failover; self-signed certificate; one broad `LabRole` instead of the least-privilege roles in `docs/iam/`; running 24/7 would cost about $145/month, so the platform runs only when used (~$0.20/hour).
+
 ## Personal variant
 
 | Field | Value | Where it is applied |
@@ -16,7 +33,7 @@ A small FastAPI service ("campus-app", theme **Hostel guests**: every item is a 
 | traffic_pattern | spiky | HPA fast scale-up / slow scale-down ([k8s/app/hpa.yaml](k8s/app/hpa.yaml)), burst load test ([scripts/ops/load-test.sh](scripts/ops/load-test.sh)) |
 | rpo | 15 min | `pg_dump` timer every 15 min + streaming replication ([scripts/node/db-node.sh](scripts/node/db-node.sh)) |
 | rto | 4 h | timed restore + failover drills ([scripts/ops/restore-test.sh](scripts/ops/restore-test.sh), [db-failover.sh](scripts/ops/db-failover.sh)) |
-| monthly_budget_usd | 15 | single NAT, t3.small/t3.micro, `aws_budgets_budget` (real account) / lab spend counter |
+| monthly_budget_usd | 15 | `aws_budgets_budget` 15 USD/month with e-mail at 80 % actual / 100 % forecast; single NAT, t3.small/t3.micro; platform destroyed when idle |
 | db_engine | postgresql | PostgreSQL 18 primary + replica on VMs ([infra/modules/database](infra/modules/database/main.tf)) |
 | clickhouse_required | no | — |
 | cluster | k3s-fixed-3-nodes | [infra/modules/cluster](infra/modules/cluster/main.tf): server + 2 agents, 2 AZs |
@@ -79,7 +96,7 @@ Run it locally without AWS: `cp .env.example .env && docker compose up --build`.
 
 ## What I learned
 
-- Designing around a budget changes the architecture: one NAT gateway, burstable instances and an S3 gateway endpoint kept the platform inside the $15/month variant budget, and each trade-off has an ADR.
+- Designing around a budget changes the architecture: one NAT gateway, burstable instances and an S3 gateway endpoint cut the bill, but 24/7 it would still be about $145/month. Running it only when needed (10-minute rebuild) is what keeps it inside $15.
 - Running a database yourself means owning everything RDS hides: disks, replication slots, `pg_hba`, backups, restore tests and the failover runbook.
 - A private Kubernetes API still needs a deploy path; SSM Run Command gave me that without exposing port 6443 or keeping SSH keys.
 - Writing everything as code paid off every time the lab session expired: `terraform apply` brought it back.
