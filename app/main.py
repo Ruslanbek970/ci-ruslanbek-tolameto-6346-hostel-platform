@@ -54,7 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     setup_logging(settings.log_level, settings.log_format, settings.secrets)
 
-    db = Database(settings.db_url)
+    db = Database(settings.db_url, settings.db_pool_size, settings.db_max_overflow)
     storage = make_storage(settings.storage_backend, settings.bucket)
 
     registry = CollectorRegistry()

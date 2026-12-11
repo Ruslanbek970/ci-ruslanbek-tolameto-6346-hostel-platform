@@ -37,6 +37,8 @@ class Settings:
     password_min_length: int
     password_require_symbol: bool
     presign_ttl: int
+    db_pool_size: int
+    db_max_overflow: int
 
     @property
     def db_engine(self) -> str:
@@ -90,4 +92,6 @@ def load_settings() -> Settings:
         password_min_length=int(env("PASSWORD_MIN_LENGTH", "12") or 12),
         password_require_symbol=(env("PASSWORD_REQUIRE_SYMBOL", "yes") or "yes").lower() in ("1", "yes", "true"),
         presign_ttl=int(env("PRESIGN_TTL_SECONDS", "60") or 60),
+        db_pool_size=int(env("DB_POOL_SIZE", "5") or 5),
+        db_max_overflow=int(env("DB_MAX_OVERFLOW", "10") or 10),
     )

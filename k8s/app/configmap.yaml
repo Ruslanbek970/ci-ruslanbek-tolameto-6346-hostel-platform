@@ -15,6 +15,9 @@ data:
   BUCKET: "ci-ruslanbek-tolameto-6346-files"
   AWS_DEFAULT_REGION: "us-east-1"
   PRESIGN_TTL_SECONDS: "60"
+  # 8 pods max (HPA) x (4 + 2) = 48 connections < app_rw CONNECTION LIMIT 50
+  DB_POOL_SIZE: "4"
+  DB_MAX_OVERFLOW: "2"
   PASSWORD_MIN_LENGTH: "16"
   PASSWORD_REQUIRE_SYMBOL: "no"
   LOG_LEVEL: "INFO"

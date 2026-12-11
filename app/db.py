@@ -24,8 +24,10 @@ class Item(Base):
 
 
 class Database:
-    def __init__(self, url: str):
-        kwargs = {"pool_pre_ping": True}
+    def __init__(self, url: str, pool_size: int = 5, max_overflow: int = 10):
+        # pool_size + max_overflow per pod x max HPA replicas must stay below the DB role's
+        # CONNECTION LIMIT, otherwise a scale-out turns into "too many connections" 500s.
+        kwargs = {"pool_pre_ping": True, "pool_size": pool_size, "max_overflow": max_overflow, "pool_timeout": 10}
         if url.startswith("sqlite"):
             kwargs = {"connect_args": {"check_same_thread": False}, "poolclass": StaticPool}
         self.engine = create_engine(url, **kwargs)
