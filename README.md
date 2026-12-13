@@ -8,7 +8,7 @@ A small FastAPI service ("campus-app", theme **Hostel guests**: every item is a 
 
 **Report:** [REPORT.md](REPORT.md) (evidence screenshots in [docs/report/](docs/report/)).
 
-**Demo video:** recorded on 13 Dec 2026 on a fresh rebuild (link added after upload).
+**Demo video:** <https://youtu.be/MVEIUXgF67o> (13 Dec 2026, fresh rebuild: app, cluster, zero-downtime rollback, dashboard, alarms, instances).
 
 ## Results from the Learner Lab (11 Dec 2026)
 
