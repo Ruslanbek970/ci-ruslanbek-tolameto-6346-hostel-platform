@@ -100,5 +100,6 @@ Run it locally without AWS: `cp .env.example .env && docker compose up --build`.
 
 - Designing around a budget changes the architecture: one NAT gateway, burstable instances and an S3 gateway endpoint cut the bill, but 24/7 it would still be about $145/month. Running it only when needed (10-minute rebuild) is what keeps it inside $15.
 - Running a database yourself means owning everything RDS hides: disks, replication slots, `pg_hba`, backups, restore tests and the failover runbook.
+- `kubectl rollout undo` only restores the pod template. When the version label came from a ConfigMap, a rollback brought back the old image but still showed the new version; the version now lives in the pod template, so both roll back together.
 - A private Kubernetes API still needs a deploy path; SSM Run Command gave me that without exposing port 6443 or keeping SSH keys.
 - Writing everything as code paid off every time the lab session expired: `terraform apply` brought it back.
