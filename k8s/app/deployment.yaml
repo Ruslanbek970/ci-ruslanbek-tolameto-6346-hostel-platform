@@ -47,6 +47,11 @@ spec:
           ports: [{ name: http, containerPort: 8000 }]
           envFrom: [{ configMapRef: { name: campus-app-config } }]
           env:
+            # version lives in the pod template (not the ConfigMap), so `rollout undo` restores it too
+            - name: APP_VERSION
+              value: "TAG_PLACEHOLDER"
+            - name: GIT_SHA
+              value: "TAG_PLACEHOLDER"
             - name: DB_PASSWORD_FILE
               value: /run/secrets/app/db_password
             - name: SECRET_KEY_FILE

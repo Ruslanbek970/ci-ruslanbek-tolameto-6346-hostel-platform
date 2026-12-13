@@ -7,8 +7,6 @@ metadata:
 data:
   APP_NAME: "Hostel guests"
   APP_OWNER: "Ruslanbek Tolametov"
-  APP_VERSION: "TAG_PLACEHOLDER"
-  GIT_SHA: "TAG_PLACEHOLDER"
   # current PostgreSQL primary (scripts/ops/db-failover.sh switches it to the replica)
   DB_HOST: "10.16.20.10"
   STORAGE_BACKEND: "s3"
